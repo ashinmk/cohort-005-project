@@ -30,7 +30,7 @@ export const writeJson = (filename: string, value: unknown): void => {
 // Sandcastle runs every agent with its permission checks skipped, so it can
 // use any tool.
 export const claudeAgent = () =>
-  sandcastle.copilot("gemini-4-argon", {
+  sandcastle.copilot("gemini-4-neon", {
     env: {
       COPILOT_GITHUB_TOKEN: required("COPILOT_GITHUB_TOKEN"),
     },
