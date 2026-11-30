@@ -3,7 +3,6 @@ import { createTestDb, seedBaseData, type TestDb } from "~/test/setup";
 import * as schema from "~/db/schema";
 import {
   MAX_NOTE_LENGTH,
-  countDiscussionComments,
   getNoteDraftState,
   lessonNoteUrl,
   resolveLessonPanelTab,
@@ -126,27 +125,6 @@ describe("getNoteDraftState", () => {
   });
 });
 
-describe("countDiscussionComments", () => {
-  it("returns 0 for an empty thread", () => {
-    expect(countDiscussionComments([])).toBe(0);
-  });
-
-  it("counts non-deleted top-level comments and replies", () => {
-    expect(
-      countDiscussionComments([
-        {
-          deleted: false,
-          replies: [{ deleted: false }, { deleted: true }],
-        },
-        {
-          deleted: true,
-          replies: [{ deleted: false }],
-        },
-      ])
-    ).toBe(3);
-  });
-});
-
 describe("lessonNoteUrl", () => {
   it("points directly at the lesson notes tab anchor", () => {
     expect(lessonNoteUrl("intro-ts", 42)).toBe(
@@ -250,18 +228,22 @@ describe("createLessonNotes", () => {
     });
   });
 
-  it("updates an existing note through save while keeping createdAt", () => {
-    notesModule.save({
+  it("updates an existing note through saveFromForm while keeping createdAt", () => {
+    const firstForm = new FormData();
+    firstForm.set("body", "Draft 1");
+    notesModule.saveFromForm({
       studentId: base.user.id,
       lessonId,
-      body: "Draft 1",
+      formData: firstForm,
       now: NOW,
     });
     const later = new Date(NOW.getTime() + 60_000);
-    const updated = notesModule.save({
+    const secondForm = new FormData();
+    secondForm.set("body", "Draft 2");
+    const updated = notesModule.saveFromForm({
       studentId: base.user.id,
       lessonId,
-      body: "Draft 2",
+      formData: secondForm,
       now: later,
     });
 

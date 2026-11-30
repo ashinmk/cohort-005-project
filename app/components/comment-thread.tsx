@@ -29,6 +29,22 @@ export type RenderedComment = {
   replies: RenderedComment[];
 };
 
+export function countDiscussionComments(
+  comments: ReadonlyArray<{
+    deleted: boolean;
+    replies: ReadonlyArray<{ deleted: boolean }>;
+  }>
+): number {
+  let count = 0;
+  for (const comment of comments) {
+    if (!comment.deleted) count += 1;
+    for (const reply of comment.replies) {
+      if (!reply.deleted) count += 1;
+    }
+  }
+  return count;
+}
+
 function AuthorBadge({ label }: { label: string }) {
   return (
     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">

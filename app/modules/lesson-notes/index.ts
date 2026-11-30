@@ -1,6 +1,5 @@
 export {
   MAX_NOTE_LENGTH,
-  countDiscussionComments,
   getNoteDraftState,
   lessonNoteUrl,
   resolveLessonPanelTab,

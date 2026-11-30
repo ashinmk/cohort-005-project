@@ -2,17 +2,14 @@ import { db } from "~/db";
 import {
   getLessonNote,
   listStudentNotes,
-  saveLessonNote,
   saveLessonNoteFromForm,
   type Db,
   type SaveLessonNoteFormInput,
-  type SaveLessonNoteInput,
 } from "./lib/notes.server";
 
 export type {
   Db,
   SaveLessonNoteFormInput,
-  SaveLessonNoteInput,
   SaveNoteResult,
 } from "./lib/notes.server";
 
@@ -27,9 +24,6 @@ export function createLessonNotes(database: Db) {
     },
     listForStudent(studentId: number) {
       return listStudentNotes(database, studentId);
-    },
-    save(input: SaveLessonNoteInput) {
-      return saveLessonNote(database, input);
     },
     saveFromForm(input: SaveLessonNoteFormInput) {
       return saveLessonNoteFromForm(database, input);

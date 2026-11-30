@@ -576,7 +576,7 @@ function FullLesson({
           )}
 
           <LessonBottomPanel
-            key={lesson.id}
+            key={`${lesson.id}-${currentUserId ?? "guest"}`}
             comments={comments}
             currentUserId={currentUserId}
             canModerate={canModerate}

@@ -30,26 +30,12 @@ export function listStudentNotes(db: Db, studentId: number) {
   return listNotes(db, studentId);
 }
 
-export type SaveLessonNoteInput = {
-  studentId: number;
-  lessonId: number;
-  body: string;
-  now: Date;
-};
-
 export type SaveLessonNoteFormInput = {
   studentId: number;
   lessonId: number;
   formData: FormData;
   now: Date;
 };
-
-export function saveLessonNote(
-  db: Db,
-  { studentId, lessonId, body, now }: SaveLessonNoteInput
-): SaveNoteResult {
-  return saveNote(db, studentId, lessonId, body, now);
-}
 
 export function saveLessonNoteFromForm(
   db: Db,

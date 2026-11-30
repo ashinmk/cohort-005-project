@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import {
   CommentThread,
+  countDiscussionComments,
   type RenderedComment,
 } from "~/components/comment-thread";
 import { Button } from "~/components/ui/button";
@@ -18,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Textarea } from "~/components/ui/textarea";
 import { cn, formatRelativeTime } from "~/lib/utils";
 import {
-  countDiscussionComments,
   getNoteDraftState,
   resolveLessonPanelTab,
   type LessonPanelTab,
@@ -209,12 +209,10 @@ function LessonNotesEditor({ note }: { note: LessonNoteData }) {
 
 function LessonPanelHeader({
   commentCount,
-  canUseNotes,
   hasSavedNote,
   activeTab,
 }: {
   commentCount: number;
-  canUseNotes: boolean;
   hasSavedNote: boolean;
   activeTab: LessonPanelTab;
 }) {
@@ -231,21 +229,19 @@ function LessonPanelHeader({
           )}
         </TabsTrigger>
 
-        {canUseNotes && (
-          <TabsTrigger value="notes">
-            <NotebookPen className="size-4" />
-            My Notes
-            {hasSavedNote && (
-              <span
-                className="size-1.5 rounded-full bg-primary"
-                title="You have a saved note on this lesson"
-              />
-            )}
-          </TabsTrigger>
-        )}
+        <TabsTrigger value="notes">
+          <NotebookPen className="size-4" />
+          My Notes
+          {hasSavedNote && (
+            <span
+              className="size-1.5 rounded-full bg-primary"
+              title="You have a saved note on this lesson"
+            />
+          )}
+        </TabsTrigger>
       </TabsList>
 
-      {canUseNotes && activeTab === "notes" && (
+      {activeTab === "notes" && (
         <Link
           to="/saved"
           className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
@@ -267,19 +263,47 @@ type LessonBottomPanelProps = {
   note: LessonNoteData;
 };
 
-export function LessonBottomPanel({
-  comments,
-  currentUserId,
-  canModerate,
-  canPost,
-  instructorName,
-  note,
-}: LessonBottomPanelProps) {
-  const [searchParams] = useSearchParams();
-  const canUseNotes = currentUserId !== null;
-  const [activeTab, setActiveTab] = useState<LessonPanelTab>(() =>
-    resolveLessonPanelTab(searchParams, canUseNotes)
+function GuestDiscussionPanel({
+  commentCount,
+  threadProps,
+}: {
+  commentCount: number;
+  threadProps: Omit<LessonBottomPanelProps, "note">;
+}) {
+  return (
+    <Card id="lesson-panel" className="mb-8 gap-0 overflow-hidden py-0">
+      <div className="flex items-center gap-2 border-b bg-muted/30 px-6 py-3">
+        <MessageSquare className="size-4 text-muted-foreground" />
+        <h2 className="text-sm font-medium">Discussion</h2>
+        {commentCount > 0 && (
+          <span className="rounded-full bg-muted-foreground/15 px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+            {commentCount}
+          </span>
+        )}
+      </div>
+      <div className="p-6">
+        <CommentThread {...threadProps} embedded />
+      </div>
+    </Card>
   );
+}
+
+function TabbedLessonPanel({
+  commentCount,
+  threadProps,
+  note,
+}: {
+  commentCount: number;
+  threadProps: Omit<LessonBottomPanelProps, "note">;
+  note: LessonNoteData;
+}) {
+  const [searchParams] = useSearchParams();
+  const requestedTab = resolveLessonPanelTab(searchParams, true);
+  const [activeTab, setActiveTab] = useState<LessonPanelTab>(requestedTab);
+
+  useEffect(() => {
+    setActiveTab(requestedTab);
+  }, [requestedTab]);
 
   return (
     <Card id="lesson-panel" className="mb-8 gap-0 overflow-hidden py-0">
@@ -291,29 +315,62 @@ export function LessonBottomPanel({
         className="gap-0"
       >
         <LessonPanelHeader
-          commentCount={countDiscussionComments(comments)}
-          canUseNotes={canUseNotes}
+          commentCount={commentCount}
           hasSavedNote={note !== null}
           activeTab={activeTab}
         />
         <div className="p-6">
-          <TabsContent value="discussion">
-            <CommentThread
-              comments={comments}
-              currentUserId={currentUserId}
-              canModerate={canModerate}
-              canPost={canPost}
-              instructorName={instructorName}
-              embedded
-            />
+          <TabsContent
+            value="discussion"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <CommentThread {...threadProps} embedded />
           </TabsContent>
-          {canUseNotes && (
-            <TabsContent value="notes">
-              <LessonNotesEditor note={note} />
-            </TabsContent>
-          )}
+          <TabsContent
+            value="notes"
+            forceMount
+            className="data-[state=inactive]:hidden"
+          >
+            <LessonNotesEditor note={note} />
+          </TabsContent>
         </div>
       </Tabs>
     </Card>
+  );
+}
+
+export function LessonBottomPanel({
+  comments,
+  currentUserId,
+  canModerate,
+  canPost,
+  instructorName,
+  note,
+}: LessonBottomPanelProps) {
+  const commentCount = countDiscussionComments(comments);
+  const threadProps = {
+    comments,
+    currentUserId,
+    canModerate,
+    canPost,
+    instructorName,
+  };
+
+  if (currentUserId === null) {
+    return (
+      <GuestDiscussionPanel
+        commentCount={commentCount}
+        threadProps={threadProps}
+      />
+    );
+  }
+
+  return (
+    <TabbedLessonPanel
+      commentCount={commentCount}
+      threadProps={threadProps}
+      note={note}
+    />
   );
 }

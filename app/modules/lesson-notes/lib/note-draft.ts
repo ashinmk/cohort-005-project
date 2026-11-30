@@ -67,28 +67,6 @@ export function getNoteDraftState(
   };
 }
 
-/**
- * Counts visible comments in a lesson thread, excluding deleted placeholders.
- */
-export function countDiscussionComments(
-  comments: ReadonlyArray<{
-    deleted: boolean;
-    replies: ReadonlyArray<{ deleted: boolean }>;
-  }>
-): number {
-  let count = 0;
-  for (const comment of comments) {
-    if (!comment.deleted) count += 1;
-    for (const reply of comment.replies) {
-      if (!reply.deleted) count += 1;
-    }
-  }
-  return count;
-}
-
-/**
- * Deep link to a lesson with the Notes tab open in the bottom panel.
- */
 export function lessonNoteUrl(courseSlug: string, lessonId: number): string {
   return `/courses/${courseSlug}/lessons/${lessonId}?tab=notes#lesson-panel`;
 }
