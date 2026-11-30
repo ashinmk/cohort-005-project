@@ -18,7 +18,6 @@ import {
 import { lessonNotes } from "~/modules/lesson-notes/index.server";
 import {
   calculateWatchProgress,
-  getBestAttempt,
   getCommentById,
   getCourseWithDetails,
   getLastWatchPosition,
@@ -26,14 +25,17 @@ import {
   getLessonProgress,
   getLessonProgressForCourse,
   getModuleById,
-  getQuizById,
-  getQuizForViewer,
   getRenderedLessonThread,
   getUserById,
   markLessonComplete,
   markLessonInProgress,
+} from "~/modules/lesson-viewer/lesson.server";
+import {
+  getBestAttempt,
+  getQuizById,
+  getQuizForViewer,
   scoreQuizAttempt,
-} from "~/modules/lesson-viewer/index.server";
+} from "~/modules/lesson-viewer/quiz.server";
 import {
   createComment,
   deleteComment,
@@ -61,6 +63,13 @@ import {
   LessonPrevNextNav,
 } from "~/components/lesson-navigation";
 import { QuizSection } from "~/components/lesson-quiz-section";
+
+const positiveIntSchema = z.coerce.number().int().positive();
+
+const submitQuizSchema = z.object({
+  intent: z.literal("submit-quiz"),
+  quizId: positiveIntSchema,
+});
 
 const createCommentSchema = z.object({
   intent: z.literal("create-comment"),
@@ -127,7 +136,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
   const { course, person, enrolled, view, take, manage } = decisions;
   const currentUserId = person?.id ?? null;
-  const lessonId = Number(params.lessonId);
+  const parsedLessonId = positiveIntSchema.safeParse(params.lessonId);
+  if (!parsedLessonId.success) {
+    throw data("Lesson not found", { status: 404 });
+  }
+  const lessonId = parsedLessonId.data;
 
   const courseWithDetails = getCourseWithDetails(course.id);
   const lesson = getLessonById(lessonId);
@@ -254,7 +267,11 @@ export async function action({ params, request }: Route.ActionArgs) {
     ref
   );
   const currentUserId = person.id;
-  const lessonId = Number(params.lessonId);
+  const parsedLessonId = positiveIntSchema.safeParse(params.lessonId);
+  if (!parsedLessonId.success) {
+    throw data("Lesson not found", { status: 404 });
+  }
+  const lessonId = parsedLessonId.data;
 
   if (
     intent === "create-comment" ||
@@ -339,13 +356,14 @@ export async function action({ params, request }: Route.ActionArgs) {
   }
 
   if (intent === "mark-complete") {
-    markLessonComplete(currentUserId, lessonId);
+    markLessonComplete(currentUserId, lessonId, new Date());
     return { success: true };
   }
 
   if (intent === "submit-quiz") {
-    const quizId = Number(formData.get("quizId"));
-    if (isNaN(quizId)) throw data("Invalid quiz ID", { status: 400 });
+    const parsedQuiz = parseFormData(formData, submitQuizSchema);
+    if (!parsedQuiz.success) throw data("Invalid quiz ID", { status: 400 });
+    const { quizId } = parsedQuiz.data;
     const quiz = getQuizById(quizId);
     if (!quiz || quiz.lessonId !== lessonId) {
       throw data("Quiz not found", { status: 404 });
@@ -353,10 +371,12 @@ export async function action({ params, request }: Route.ActionArgs) {
     const selectedAnswers: Record<number, number> = {};
     for (const [key, value] of formData.entries()) {
       if (key.startsWith("question-")) {
-        const questionId = Number(key.replace("question-", ""));
-        const optionId = Number(value);
-        if (!isNaN(questionId) && !isNaN(optionId)) {
-          selectedAnswers[questionId] = optionId;
+        const questionId = positiveIntSchema.safeParse(
+          key.slice("question-".length)
+        );
+        const optionId = positiveIntSchema.safeParse(value);
+        if (questionId.success && optionId.success) {
+          selectedAnswers[questionId.data] = optionId.data;
         }
       }
     }

@@ -152,9 +152,13 @@ export function getLessonProgressForCourse(userId: number, courseId: number) {
     .all();
 }
 
-export function markLessonComplete(userId: number, lessonId: number) {
+export function markLessonComplete(
+  userId: number,
+  lessonId: number,
+  now: Date
+) {
   const existing = getLessonProgress(userId, lessonId);
-  const completedAt = new Date().toISOString();
+  const completedAt = now.toISOString();
 
   if (existing) {
     return db
@@ -253,6 +257,8 @@ function getCourseForLesson(lessonId: number) {
     .get();
 }
 
+const MAX_LESSON_COMMENTS = 500;
+
 function loadLessonCommentRows(lessonId: number) {
   return db
     .select({
@@ -271,6 +277,7 @@ function loadLessonCommentRows(lessonId: number) {
     .innerJoin(users, eq(comments.userId, users.id))
     .where(eq(comments.lessonId, lessonId))
     .orderBy(asc(comments.createdAt), asc(comments.id))
+    .limit(MAX_LESSON_COMMENTS)
     .all();
 }
 
@@ -326,9 +333,6 @@ async function renderThreadNodes(
   );
 }
 
-/**
- * Loads and sanitises a lesson's comment thread for rendering.
- */
 export async function getRenderedLessonThread(
   lessonId: number
 ): Promise<RenderedComment[]> {
