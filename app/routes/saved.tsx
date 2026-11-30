@@ -3,7 +3,8 @@ import type { Route } from "./+types/saved";
 import { db } from "~/db";
 import { people } from "~/modules/permissions/person.server";
 import { listBookmarks } from "~/lib/bookmarks.server";
-import { listNotes } from "~/lib/notes.server";
+import { lessonNoteUrl } from "~/modules/lesson-notes";
+import { lessonNotes } from "~/modules/lesson-notes/index.server";
 import { Card, CardContent } from "~/components/ui/card";
 import { Bookmark, NotebookPen } from "lucide-react";
 import { formatRelativeTime } from "~/lib/utils";
@@ -20,7 +21,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   return {
     savedBookmarks: listBookmarks(db, userId),
-    savedNotes: listNotes(db, userId),
+    savedNotes: lessonNotes.listForStudent(userId),
   };
 }
 
@@ -73,7 +74,11 @@ export default function Saved({ loaderData }: Route.ComponentProps) {
           ) : (
             <div className="space-y-2">
               {savedNotes.map((note) => (
-                <SavedLessonCard key={note.id} lesson={note.lesson}>
+                <SavedLessonCard
+                  key={note.id}
+                  lesson={note.lesson}
+                  href={lessonNoteUrl(note.lesson.courseSlug, note.lesson.id)}
+                >
                   {/* Plain text — a Note is never rendered as Markdown. */}
                   <p className="whitespace-pre-wrap text-sm">{note.body}</p>
                   <p
@@ -98,16 +103,18 @@ type SavedLesson =
 /** A row on the Saved page: a link to the Lesson, named with its Course. */
 function SavedLessonCard({
   lesson,
+  href,
   children,
 }: {
   lesson: SavedLesson;
+  href?: string;
   children?: React.ReactNode;
 }) {
   return (
     <Card>
       <CardContent className="space-y-1 py-3">
         <Link
-          to={`/courses/${lesson.courseSlug}/lessons/${lesson.id}`}
+          to={href ?? `/courses/${lesson.courseSlug}/lessons/${lesson.id}`}
           className="text-sm font-medium hover:underline"
         >
           {lesson.title}

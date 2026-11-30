@@ -29,6 +29,22 @@ export type RenderedComment = {
   replies: RenderedComment[];
 };
 
+export function countDiscussionComments(
+  comments: ReadonlyArray<{
+    deleted: boolean;
+    replies: ReadonlyArray<{ deleted: boolean }>;
+  }>
+): number {
+  let count = 0;
+  for (const comment of comments) {
+    if (!comment.deleted) count += 1;
+    for (const reply of comment.replies) {
+      if (!reply.deleted) count += 1;
+    }
+  }
+  return count;
+}
+
 function AuthorBadge({ label }: { label: string }) {
   return (
     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -356,6 +372,7 @@ export function CommentThread({
   canModerate,
   canPost,
   instructorName,
+  embedded = false,
 }: {
   comments: RenderedComment[];
   currentUserId: number | null;
@@ -363,48 +380,58 @@ export function CommentThread({
   canModerate: boolean;
   canPost: boolean;
   instructorName: string;
+  /** When inside a tabbed container, omit the outer Card and duplicate heading. */
+  embedded?: boolean;
 }) {
-  return (
-    <Card className="mb-8">
-      <CardContent className="p-6">
+  const body = (
+    <>
+      {!embedded && (
         <div className="mb-4 flex items-center gap-2">
           <MessageSquare className="size-5 text-primary" />
           <h2 className="text-xl font-semibold">Questions &amp; Discussion</h2>
         </div>
+      )}
 
-        {comments.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-6 text-center">
-            <p className="font-medium">Stuck on this lesson?</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Ask here — {instructorName} answers questions in this course.
-              There&apos;s no such thing as a question that&apos;s too basic.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y">
-            {comments.map((comment) => (
-              <CommentItem
-                key={comment.id}
-                comment={comment}
-                currentUserId={currentUserId}
-                canModerate={canModerate}
-                canPost={canPost}
-                isReply={false}
-              />
-            ))}
-          </div>
-        )}
-
-        {canPost && (
-          <div className="mt-6 border-t pt-6">
-            <CommentForm
-              intent="create-comment"
-              placeholder="Ask a question or share what you found..."
-              submitLabel="Post comment"
+      {comments.length === 0 ? (
+        <div className="rounded-lg border border-dashed p-6 text-center">
+          <p className="font-medium">Stuck on this lesson?</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ask here — {instructorName} answers questions in this course.
+            There&apos;s no such thing as a question that&apos;s too basic.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y">
+          {comments.map((comment) => (
+            <CommentItem
+              key={comment.id}
+              comment={comment}
+              currentUserId={currentUserId}
+              canModerate={canModerate}
+              canPost={canPost}
+              isReply={false}
             />
-          </div>
-        )}
-      </CardContent>
+          ))}
+        </div>
+      )}
+
+      {canPost && (
+        <div className="mt-6 border-t pt-6">
+          <CommentForm
+            intent="create-comment"
+            placeholder="Ask a question or share what you found..."
+            submitLabel="Post comment"
+          />
+        </div>
+      )}
+    </>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <Card className="mb-8">
+      <CardContent className="p-6">{body}</CardContent>
     </Card>
   );
 }
